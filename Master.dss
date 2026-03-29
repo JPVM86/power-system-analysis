@@ -1,0 +1,95 @@
+Clear 
+
+! ----------------------------------------------------------------------------------------------------------------------------------------------
+! This script is based on a script developed by Tennessee Tech Univ students
+! Tyler Patton, Jon Wood, and David Woods, April 2009
+!
+! This script has been taken from the OpenDSS/Distrib/IEEETestCases/13Bus/IEEE13Nodeckt.dss
+! Found in 2026 in : 
+! https://github.com/tshort/OpenDSS/blob/master/Distrib/IEEETestCases/13Bus/IEEE13Nodeckt.dss
+! ----------------------------------------------------------------------------------------------------------------------------------------------
+
+! ----------------------NETWORK DATA -------------------------------
+
+new circuit.IEEE13Nodeckt 
+~ basekv=115 pu=1.0001 phases=3 bus1=SourceBus
+ 
+~ Angle=30                                                         ! advance angle 30 deg so result agree with published angle
+~ MVAsc3=20000 MVASC1=21000    ! stiffen the source to approximate inf source
+
+! SUB TRANSFORMER DEFINITION -----------------------------
+! Although this data was given, it does not appear to be used in the test case results
+! The published test case starts at 1.0 per unit at Bus 650. To make this happen, we will change the impedance
+! on the transformer to something tiny by dividing by 1000 using the DSS in-line RPN math
+
+New Transformer.Sub Phases=3 Windings=2   XHL=(8 1000 /)
+~ wdg=1 bus=SourceBus   conn=delta  kv=115  kva=5000   %r=(.5 1000 /) 
+~ wdg=2 bus=650             conn=wye    kv=4.16  kva=5000   %r=(.5 1000 /)  
+
+
+! FEEDER 1-PHASE VOLTAGE REGULATORS-----------------
+redirect Regulators_MV.dss
+
+! TRANSFORMER DEFINITION ---------------------------------------
+redirect Transformers_MVLV
+
+! LINE CODES -------------------------------------------------------------
+redirect LineCodes.dss     
+
+!LINE DEFINITIONS --------------------------------------------------
+redirect Lines_MV.dss
+
+!LOAD DEFINITIONS ------------------------------------------------
+redirect Loads_MV.dss
+
+!CAPACITOR DEFINITIONS ---------------------------------------
+redirect Capacitors_MV.dss
+
+!SWITCH DEFINITIONS ---------------------------------------------
+redirect Devices_MV.dss
+
+! ENERGY METERS
+New Energymeter.FEEDER_HEAD Element=Transformer.Sub Terminal=1
+
+
+! -----------------------------CALCULATE BASES-------------------
+Set Voltagebases=[115, 4.16, .48]
+calcv
+
+! ----------------------------SOLVE ---------------------------------------
+Solve
+
+! -----------------------GIS COORDINATES --------------------------
+BusCoords BusCoords_MV.csv
+
+
+!---------------------------------------------------------------------------------------------------------------------------------------------------
+!----------------Show some Results -----------------------------------------------------------------------------------------------------------------
+!---------------------------------------------------------------------------------------------------------------------------------------------------
+
+// Show Voltages LN Nodes
+// Show Currents Elem
+// Show Powers kVA Elem
+// Show Losses
+// Show Taps
+
+! VOLTAGE PROFILE PLOTS
+Plot Profile Phases=all
+!Plot circuit power max=2000 dots=n labels=n subs=n C1=$00FF0000
+
+plot General quantity=5 Min=0.90 Max=1.06 dots=n labels=n subs=y object=IEEE13Nodeckt_EXP_VOLTAGES.csv C1=Red C2=Green 1ph=3  
+
+
+!---------------------------------------------------------------------------------------------------------------------------------------------------
+!---------------------------------------------------------------------------------------------------------------------------------------------------
+! Alternate Solution Script
+! To force the taps to be same as published results, set the transformer taps manually and disable the controls
+!---------------------------------------------------------------------------------------------------------------------------------------------------
+/*
+Transformer.Reg1.Taps=[1.0 1.0625]
+Transformer.Reg2.Taps=[1.0 1.0500]
+Transformer.Reg3.Taps=[1.0 1.06875]
+Set Controlmode=OFF
+
+!Solve
+*/
